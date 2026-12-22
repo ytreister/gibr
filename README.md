@@ -193,6 +193,11 @@ For Jira, you can specify a `project_key` in your configuration:
 [jira]
 project_key=FOO
 ```
+If your Jira server uses a self-signed certificate, set `verify = false` to skip SSL certificate verification (default is `true`):
+```ini
+[jira]
+verify=false
+```
 For YouTrack, you can specify a `project` in your configuration:
 ```ini
 [youtrack]
