@@ -44,11 +44,53 @@ def test_from_config_creates_instance(mock_jira_cls, mock_jira_client):
     tracker = JiraTracker.from_config(config)
 
     mock_jira_cls.assert_called_once_with(
-        server="http://jira", basic_auth=("me", "secret")
+        server="http://jira",
+        basic_auth=("me", "secret"),
+        options={"verify": True},
     )
     assert isinstance(tracker, JiraTracker)
     assert tracker.project_key == "PROJ"
+    assert tracker.verify is True
     assert tracker.client is mock_jira_client
+
+
+@patch("jira.JIRA")
+def test_from_config_verify_false_passes_option(mock_jira_cls, mock_jira_client):
+    """Verify = false in config should disable SSL verification on the client."""
+    mock_jira_cls.return_value = mock_jira_client
+
+    config = {
+        "url": "https://jira",
+        "user": "me",
+        "token": "secret",
+        "verify": "false",
+    }
+
+    tracker = JiraTracker.from_config(config)
+
+    mock_jira_cls.assert_called_once_with(
+        server="https://jira",
+        basic_auth=("me", "secret"),
+        options={"verify": False},
+    )
+    assert tracker.verify is False
+
+
+@patch("jira.JIRA")
+def test_init_verify_passes_option(mock_jira_cls, mock_jira_client):
+    """JiraTracker should pass verify to the JIRA client options."""
+    mock_jira_cls.return_value = mock_jira_client
+
+    tracker = JiraTracker(
+        url="https://jira", user="u", token="t", project_key="PROJ", verify=False
+    )
+
+    mock_jira_cls.assert_called_once_with(
+        server="https://jira",
+        basic_auth=("u", "t"),
+        options={"verify": False},
+    )
+    assert tracker.verify is False
 
 
 @pytest.mark.parametrize("missing_key", ["url", "user", "token"])

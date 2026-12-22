@@ -18,7 +18,14 @@ from .base import IssueTracker
 class JiraTracker(IssueTracker):
     """Jira issue tracker."""
 
-    def __init__(self, url: str, user: str, token: str, project_key: str = None):
+    def __init__(
+        self,
+        url: str,
+        user: str,
+        token: str,
+        project_key: str = None,
+        verify: bool = True,
+    ):
         """Construct JiraTracker object."""
         try:
             from jira import JIRA
@@ -28,8 +35,11 @@ class JiraTracker(IssueTracker):
         except ImportError:
             self.import_error("jira", "jira")
         self.project_key = project_key
+        self.verify = verify
         try:
-            self.client = JIRA(server=url, basic_auth=(user, token))
+            self.client = JIRA(
+                server=url, basic_auth=(user, token), options={"verify": verify}
+            )
         except JIRAError as e:
             raise ValueError(f"Failed to connect to Jira: {e.text}")
 
@@ -85,9 +95,17 @@ class JiraTracker(IssueTracker):
             user = config["user"]
             token = config["token"]
             project_key = config.get("project_key", None)
+            verify = str(config.get("verify", True)).strip().lower() in (
+                "true",
+                "1",
+                "yes",
+                "on",
+            )
         except KeyError as e:
             raise ValueError(f"Missing key in 'jira' config: {e.args[0]}")
-        return cls(url=url, user=user, token=token, project_key=project_key)
+        return cls(
+            url=url, user=user, token=token, project_key=project_key, verify=verify
+        )
 
     @classmethod
     def describe_config(cls, config: dict) -> str:
@@ -96,7 +114,8 @@ class JiraTracker(IssueTracker):
         URL                : {config.get("url")}
         Project Key        : {config.get("project_key")}
         User               : {config.get("user")}
-        Token              : {config.get("token")}"""
+        Token              : {config.get("token")}
+        Verify SSL         : {config.get("verify", True)}"""
 
     def _get_assignee(self, issue):
         """Return a slug-safe username-like string."""
